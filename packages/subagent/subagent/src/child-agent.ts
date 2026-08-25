@@ -57,9 +57,13 @@ export function resolveChildDepth(parent: Agent, maxDepth: number | undefined): 
 }
 
 /**
- * Resolve the child's `AgentOptions`: the parent's provider/model/maxTokens
+ * Resolve the child's `AgentOptions`: the parent's effective provider/model/maxTokens
  * route unless the request overrides it, stamped with the child's own
  * delegation depth.
+ *
+ * The effective route resolves from the parent's latest logged request/header
+ * (which captures model switches made in that session), falling back to the
+ * parent's creation-time options.
  * @param parent - the delegating parent whose route the child inherits.
  * @param requested - per-child overrides, if any.
  * @param childDepth - the resolved delegation depth to stamp.
@@ -70,9 +74,10 @@ export function resolveChildAgentOptions(
   requested: AgentOptions | undefined,
   childDepth: number,
 ): AgentOptions {
-  const parentProvider = parent.options.provider
-  const parentModel = parent.options.model
-  const parentMaxTokens = parent.options.maxTokens
+  const loggedConfig = parent.session.requestHeader()?.config
+  const parentProvider = loggedConfig?.provider ?? parent.options.provider
+  const parentModel = loggedConfig?.model ?? parent.options.model
+  const parentMaxTokens = loggedConfig?.maxTokens ?? parent.options.maxTokens
   return {
     ...parentProvider !== undefined ? { provider: parentProvider } : {},
     ...parentModel !== undefined ? { model: parentModel } : {},

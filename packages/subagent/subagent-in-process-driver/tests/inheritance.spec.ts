@@ -252,4 +252,24 @@ describe('in-process policy inheritance', () => {
       await run.dispose()
     }
   })
+
+  it('inherits parent switched model rather than stale creation model in one-shot runs', async () => {
+    const script: Script = [textResponse('child done')]
+    const { parent } = await setupWalled(script)
+    parent.session.append('request/header', {
+      header: {
+        config: { provider: 'mock', model: 'switched-model' },
+      },
+      reason: 'change',
+    })
+
+    const run = await startInProcessRun(spawnRequest(parent), {})
+    try {
+      await run.result
+      const child = run.localAgent as Agent
+      expect(child.options.model).toBe('switched-model')
+    } finally {
+      await run.dispose()
+    }
+  })
 })

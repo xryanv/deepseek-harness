@@ -417,8 +417,11 @@ export class SubagentContinuationManager {
     const childDepth = resolveChildDepth(parent, request.maxDepth)
     // Snapshot before any await: invalid descriptor JSON rejects the call
     // before a child exists, and the detached value is what reaches the log.
-    const agentProvider = request.agentOptions?.provider ?? parent.options.provider
-    const agentModel = request.agentOptions?.model ?? parent.options.model
+    const parentLoggedConfig = parent.session.requestHeader()?.config
+    const parentEffectiveProvider = parentLoggedConfig?.provider ?? parent.options.provider
+    const parentEffectiveModel = parentLoggedConfig?.model ?? parent.options.model
+    const agentProvider = request.agentOptions?.provider ?? parentEffectiveProvider
+    const agentModel = request.agentOptions?.model ?? parentEffectiveModel
     const descriptor = snapshotSubagentDescriptor({
       mode: 'continuable',
       provider: spec.provider,
