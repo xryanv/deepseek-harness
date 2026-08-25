@@ -1,0 +1,58 @@
+# Example 9Router Provider Configuration for DeepSeek Harness
+# Place under `~/.dsh/settings.yaml` (or merge with your existing settings).
+
+ui-onboarding:
+  welcomeNoticeVersion: 2026-08-13.1
+agent-presets:
+  default: code
+permission:
+  defaultPreset: danger-full-access
+
+llm-pi-ai:
+  providers:
+    9router:
+      displayName: 9Router
+      api: openai-completions
+      baseURL: http://127.0.0.1:20128/v1
+      apiKeyEnv: NINEROUTER_API_KEY
+      streamIdleTimeoutMs: 120000
+      retryPolicy:
+        mode: normal
+        maxRetries: 8
+        retryableCodes:
+          - EMPTY_RESPONSE
+          - RATE_LIMIT
+          - SERVER
+          - TIMEOUT
+          - TRANSPORT
+        backoff:
+          initialDelayMs: 1000
+          maxDelayMs: 60000
+          jitterRatio: 0.2
+      models:
+        # Gemini 3.7 Flash High (Discovered via 9Router)
+        - id: ag/gemini-3.7-flash-high
+          name: Gemini 3.7 Flash High (via 9Router)
+          contextWindow: 1048576
+          maxTokens: 65536
+
+        # Ox Alpha Free Models (Explicitly configured as 9Router omits free OpenCode models from /v1/models)
+        - id: oc/x-preview-f-free(xhigh)
+          name: Ox Alpha Free (xHigh) (via 9Router)
+          contextWindow: 1000000
+
+        - id: oc/x-preview-f-free(max)
+          name: Ox Alpha Free (Max) (via 9Router)
+          contextWindow: 1000000
+
+        - id: oc/x-preview-f-free(high)
+          name: Ox Alpha Free (High) (via 9Router)
+          contextWindow: 1000000
+
+        - id: oc/x-preview-f-free
+          name: Ox Alpha Free (via 9Router)
+          contextWindow: 1000000
+
+agent-default-model:
+  provider: 9router
+  model: oc/x-preview-f-free(xhigh)
