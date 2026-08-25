@@ -832,6 +832,12 @@ describe('mapStopReason / mapUsage', () => {
     // cause is discarded upstream before it reaches us).
     'terminated',
     'Premature close',
+    'finish_reason: network_error',
+    'stream_read_error',
+    'stream-read-error',
+    'connection_reset',
+    'socket_error',
+    'fetch_error',
     // pi-ai's per-provider throws when the wire closes before the terminal event.
     'Anthropic stream ended before message_stop',
     'OpenAI Responses stream ended before a terminal response event',
@@ -840,6 +846,17 @@ describe('mapStopReason / mapUsage', () => {
   ])('maps pi-ai transport wording %j', (errorMessage) => {
     expect(mapStopReason(assistant({ stopReason: 'error', errorMessage })))
       .toMatchObject({ kind: 'error', failure: { code: 'TRANSPORT' } })
+  })
+
+  it.each([
+    'server_error',
+    'HTTP 500',
+    'HTTP 502 Bad Gateway',
+    'HTTP 503 Service Unavailable',
+    'HTTP 504 Gateway Timeout',
+  ])('maps pi-ai server wording %j', (errorMessage) => {
+    expect(mapStopReason(assistant({ stopReason: 'error', errorMessage })))
+      .toMatchObject({ kind: 'error', failure: { code: 'SERVER' } })
   })
 
   it('uses pi-ai provider-specific overflow classification without losing rate-limit exclusions', () => {

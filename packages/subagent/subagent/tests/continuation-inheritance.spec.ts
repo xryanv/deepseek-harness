@@ -228,4 +228,31 @@ describe('continuable policy inheritance', () => {
     ])
     expect(effectiveSandboxMode(loaded.events)).toBe('read-only')
   })
+
+  it('inherits parent switched model rather than stale creation model', { timeout: 20_000 }, async () => {
+    const { ctx, parent } = await setup([textResponse('child response')])
+    // Simulate model switch on parent by logging a request header
+    parent.session.append('request/header', {
+      header: {
+        config: { provider: 'mock', model: 'switched-model' },
+      },
+      reason: 'change',
+    })
+
+    let childAgent: Agent | undefined
+    ctx.on('agent/created', ({ agent }) => {
+      if (agent !== parent) childAgent = agent
+    })
+
+    const started = await ctx.subagents.startContinuable(startSpec(parent))
+    if (childAgent === undefined) throw new Error('expected child agent to be created')
+    expect(childAgent.options.model).toBe('switched-model')
+
+    await waitNoActivation(ctx, started.childId)
+    const loaded = await ctx.sessionPersistence.load(started.childId)
+    const desc = loaded.events.find(e => e.type === 'subagent/descriptor')
+    expect(desc?.data).toMatchObject({
+      agentModel: 'switched-model',
+    })
+  })
 })
